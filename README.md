@@ -62,10 +62,12 @@ Aside from TOML parsing, argweave is dependency-free.
     - [Bold Markdown output (`-markdown-bold`)](#bold-markdown-output--markdown-bold)
     - [Max width (`-max-width`)](#max-width--max-width)
   - [Examples](#examples)
+  - [Pre-built PreParse functions](#pre-built-preparse-functions)
   - [Design notes / limitations](#design-notes--limitations)
   - [Dev Activities](#dev-activities)
     - [Regenerate the test MARKDOWN content](#regenerate-the-test-markdown-content)
   - [Releases](#releases)
+  - [TODOs](#todos)
   - [License](#license)
 
 
@@ -678,6 +680,30 @@ go run ./examples/basic --api-key secret input.txt --print-config
 ```
 
 
+## Pre-built PreParse functions
+
+The `github.com/SR-G/argweave/preparse` package is a library of ready-to-use functions for `AppConfig.PreParse`. Each has the signature `func([]string) ([]string, error)`. New functions are added to that package; the combinator below lives in the core library.
+
+| Function | Purpose |
+|----------|---------|
+| `preparse.LegacyFlags` | Compatibility mode: rewrites `-parameter` / `-parameter=value` into `--parameter` / `--parameter=value`. Single-character flags (`-v`), negative numbers (`-10`), anything after `--` and arguments already starting with `--` are left untouched. Do not use it if you rely on combined short booleans such as `-vh`. |
+
+The combinators below live in the core library; all skip nil entries:
+
+| Combinator | Combines | Semantics |
+|------------|----------|-----------|
+| `argweave.ChainPreParse(f...)` | `AppConfig.PreParse` | Pipeline: each function receives the previous output; first error aborts. |
+| `argweave.ChainHooks(f...)` | `AppConfig.PreValidate` / `AppConfig.PostValidate` | Run in order on the same configuration; first error aborts. |
+| `argweave.ChainValidators(f...)` | `AppConfig.Validate` | All run; every returned error is reported together. |
+
+```go
+parser, err := argweave.New(&cfg, argweave.AppConfig{
+    PreParse: preparse.LegacyFlags,
+})
+```
+
+See the [COOKBOOK](COOKBOOK.md) for a full example.
+
 ## Design notes / limitations
 
 - **The parser does not print or log anything itself.** `Parse` returns a command value such as `COMMAND_HELP`, `COMMAND_VERSION`, or `COMMAND_PRINT_CONFIG` alongside any parse error. `ParseAndHandleExitIfNeeded` is the convenience wrapper that renders built-in output and exits. The standalone `cmd/weavedoc` tool and the example under `examples/` are separate CLI programs and own their process behavior.
@@ -721,7 +747,9 @@ git push origin v${TAG}
 
 The tag push starts the release workflow. After the verification job succeeds, GitHub creates the release for `v0.1.0` and fills its notes from merged pull requests and commit history. The workflow accepts tags matching `vMAJOR.MINOR.PATCH`, such as `v1.0.0` or `v1.2.3`.
 
+## TODOs
 
+- [x] Compatibility mode allowing to automatically convert "-parameter" or "-parameter=true" (see [Pre-built PreParse functions](#pre-built-preparse-functions))
 
 ## License
 

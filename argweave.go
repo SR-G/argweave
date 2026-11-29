@@ -183,19 +183,19 @@ type AppConfig struct {
 	// Validate is an optional callback for validating a configuration type
 	// that cannot implement Validator directly. All returned non-nil errors
 	// are reported together after parsing.
-	Validate func(config interface{}) []error
+	Validate ValidateFunc
 
 	// PreParse, if set, runs at the start of Parse, before any argument is
 	// read. It receives the raw arguments and returns the arguments to
 	// parse (e.g. with injected or rewritten entries). An error aborts Parse.
-	PreParse func(args []string) ([]string, error)
+	PreParse PreParseFunc
 	// PreValidate, if set, runs once all values are assigned to the
 	// configuration, before the built-in and custom validations. It may
 	// mutate the configuration (e.g. derive fields). An error aborts Parse.
-	PreValidate func(config interface{}) error
+	PreValidate HookFunc
 	// PostValidate, if set, runs after all validations succeeded. An error
 	// aborts Parse.
-	PostValidate func(config interface{}) error
+	PostValidate HookFunc
 
 	// ExitCodes controls the codes returned by Parser.ParseAndHandleExitIfNeeded(). If nil, the
 	// mapping from DefaultExitCodes is used.

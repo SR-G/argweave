@@ -19,6 +19,7 @@ Task-oriented recipes for things that come up once you're past the basic setup i
     - [How do I express "this flag needs that one" or "these two are exclusive"?](#how-do-i-express-this-flag-needs-that-one-or-these-two-are-exclusive)
   - [Hooks](#hooks)
     - [How do I rewrite or inject arguments before parsing?](#how-do-i-rewrite-or-inject-arguments-before-parsing)
+    - [How do I keep accepting legacy `-flag` / `-flag=value` arguments?](#how-do-i-keep-accepting-legacy--flag---flagvalue-arguments)
     - [How do I derive or normalize values before validation runs?](#how-do-i-derive-or-normalize-values-before-validation-runs)
     - [How do I run logic once the configuration is fully validated?](#how-do-i-run-logic-once-the-configuration-is-fully-validated)
   - [Flags and options](#flags-and-options)
@@ -235,6 +236,50 @@ parser, err := argweave.New(&cfg, argweave.AppConfig{
 ```
 
 It runs before the built-in `-h`/`-V` handling, so an error here aborts even a help or version request.
+
+### How do I keep accepting legacy `-flag` / `-flag=value` arguments?
+
+**The problem:** tools built on Go's standard `flag` package accept `-verbose`, `-port=80` and `--port=80` interchangeably. argweave follows the GNU convention: multi-character flags need two dashes, and `-verbose` would be read as the combined short flags `-v -e -r ...`. Migrating such a tool to argweave would break every existing script and service file that calls it.
+
+**The fix:** use the ready-made `preparse.LegacyFlags` (package `github.com/SR-G/argweave/preparse`), which rewrites `-name` and `-name=value` into `--name` / `--name=value` before parsing:
+
+```go
+import (
+    "github.com/SR-G/argweave"
+    "github.com/SR-G/argweave/preparse"
+)
+
+type Config struct {
+    Port    int  `arg:"long=port,short=p"`
+    Verbose bool `arg:"long=verbose,short=v"`
+}
+
+parser, err := argweave.New(&cfg, argweave.AppConfig{
+    PreParse: preparse.LegacyFlags,
+})
+// myapp -verbose -port=8080   -> myapp --verbose --port=8080
+// myapp -v -p 8080            -> unchanged (single-character flags stay short)
+// myapp -port=-5 -- -raw      -> only the first flag is rewritten
+```
+
+Left untouched: single-character flags, negative numbers (`-10`), arguments after `--`, and arguments already starting with `--`. Caveat: combined short booleans such as `-vh` look like a legacy long flag and would be rewritten, so don't enable this mode if you use them.
+
+To combine it with your own rewriting, use `argweave.ChainPreParse` (part of the core library):
+
+```go
+PreParse: argweave.ChainPreParse(preparse.LegacyFlags, func(args []string) ([]string, error) {
+    return append([]string{"--no-color"}, args...), nil
+}),
+```
+
+### How do I combine several hooks or validators?
+
+`AppConfig` takes a single function per hook. Use the combinators to compose reusable pieces: `argweave.ChainHooks` for `PreValidate` / `PostValidate` (in order, first error aborts) and `argweave.ChainValidators` for `Validate` (all run, errors reported together):
+
+```go
+PreValidate: argweave.ChainHooks(normalizeHost, deriveAddr),
+Validate:    argweave.ChainValidators(checkPorts, checkPaths),
+```
 
 ### How do I derive or normalize values before validation runs?
 
