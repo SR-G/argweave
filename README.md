@@ -284,7 +284,7 @@ parser, err := argweave.New(&cfg, argweave.AppConfig{
 })
 ```
 
-`DisableHelp` and `DisableVersion` (both `bool`) turn off the built-in `-h` / `--help` and `-V` / `--version` flags entirely if you want to define your own.
+`DisableHelp`, `DisableVersion`, and `DisablePrintConfig` (all `bool`) turn off the built-in `-h` / `--help`, `-V` / `--version`, and `--print-config` flags entirely, for instance if you want to define your own or do not want to expose the resolved configuration. A disabled flag is rejected as unknown and is left out of `--help` and shell completion. `Parser.ConfigJSON()` keeps working when `DisablePrintConfig` is set.
 
 `EnvPrefix` is blank by default (no behavior change). Once set, it is prepended to every field's `env=NAME` lookup, including fields flattened from nested sub-objects. For example, with `EnvPrefix: "MYAPP_"`, a `DatabaseConfig.Port` field tagged `env=DB_PORT` is read from `MYAPP_DB_PORT`.
 
@@ -599,7 +599,7 @@ If a field has no `help=` value, `weavedoc` falls back to the field's Go doc com
 
 The `cmd/weavehelp` tool shares its struct introspection (via the `argweave/docgen` package) with `cmd/weavedoc`, but instead of a Markdown table it renders the exact same clap-style page produced at runtime by `--help`, using the same layout engine (`argweave.RenderHelpPage`). This lets a README, man page, or website embed an always up-to-date `--help` listing without shelling out to the built binary.
 
-`-name`, `-app-version`, and `-description` mirror `AppConfig.Name`/`Version`/`Description`; `-disable-help`, `-disable-version`, and `-no-config-flag` mirror `AppConfig.DisableHelp`/`DisableVersion` and disabling `argweave.ProviderFile`, so the generated text matches what the real binary prints.
+`-name`, `-app-version`, and `-description` mirror `AppConfig.Name`/`Version`/`Description`; `-disable-help`, `-disable-version`, `-disable-print-config`, and `-no-config-flag` mirror `AppConfig.DisableHelp`/`DisableVersion`/`DisablePrintConfig` and disabling `argweave.ProviderFile`, so the generated text matches what the real binary prints.
 
 ```bash
 go run github.com/SR-G/argweave/cmd/weavehelp -type=Config -file=config.go -name=myapp -app-version=1.0.0 -out=docs/HELP.txt

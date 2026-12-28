@@ -98,6 +98,7 @@ type HelpPageOptions struct {
 
 	DisableHelp         bool
 	DisableVersion      bool
+	DisablePrintConfig  bool
 	FileProviderEnabled bool
 
 	// Markup selects how section headers, group headers, and flag/argument
@@ -216,7 +217,9 @@ func RenderHelpPage(opts HelpPageOptions) string {
 			rows = append(rows, helpRow{rowType: HELP_ROW_ENTRY, left: helpLeftColumn("c", "config", false, "PATH"), help: configHelp})
 		}
 	}
-	rows = append(rows, helpRow{rowType: HELP_ROW_ENTRY, left: helpLeftColumn("", "print-config", true, ""), help: "Print the resolved configuration as JSON"})
+	if !opts.DisablePrintConfig {
+		rows = append(rows, helpRow{rowType: HELP_ROW_ENTRY, left: helpLeftColumn("", "print-config", true, ""), help: "Print the resolved configuration as JSON"})
+	}
 
 	b.WriteString(bold("OPTIONS:", opts.Markup))
 	b.WriteString("\n")
@@ -247,6 +250,7 @@ func (defaultHelpRenderer) RenderHelp(p *Parser) string {
 		Options:             options,
 		DisableHelp:         p.app.DisableHelp,
 		DisableVersion:      p.app.DisableVersion,
+		DisablePrintConfig:  p.app.DisablePrintConfig,
 		FileProviderEnabled: p.fileProviderEnabled,
 		Markup:              helpMarkupFor(p.app.Color),
 		MaxWidth:            p.app.HelpMaxWidth,

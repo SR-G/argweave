@@ -155,6 +155,8 @@ type AppConfig struct {
 	DisableHelp bool
 	// DisableVersion disables the built-in -V/--version flag.
 	DisableVersion bool
+	// DisablePrintConfig disables the built-in --print-config flag.
+	DisablePrintConfig bool
 	// Providers configures which value sources are consulted, and in
 	// which order (the first provider to yield a value for a field
 	// wins). Defaults to DefaultProviders() when left empty.
@@ -505,7 +507,7 @@ func (p *Parser) buildTables(usedShort, usedLong map[string]string) error {
 			return err
 		}
 	}
-	if usedLong["print-config"] == "" {
+	if !p.app.DisablePrintConfig && usedLong["print-config"] == "" {
 		if err := addLong("print-config", longTarget{builtin: "print-config"}, "<built-in>"); err != nil {
 			return err
 		}

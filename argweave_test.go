@@ -950,3 +950,34 @@ type relationshipConfig struct {
 type callbackConfig struct {
 	Port int `arg:"long=port"`
 }
+
+func TestDisablePrintConfig(t *testing.T) {
+	type config struct {
+		Port int `arg:"long=port,default=8080,help=Port"`
+	}
+	for _, disabled := range []bool{false, true} {
+		parser, err := argweave.New(&config{}, argweave.AppConfig{Name: "app", DisablePrintConfig: disabled})
+		if err != nil {
+			t.Fatalf("New: %v", err)
+		}
+		command, err := parser.Parse([]string{"--print-config"})
+		if disabled && (err == nil || !strings.Contains(err.Error(), "unknown flag --print-config")) {
+			t.Fatalf("expected --print-config to be rejected, got command=%v err=%v", command, err)
+		}
+		if !disabled && (err != nil || command != argweave.COMMAND_PRINT_CONFIG) {
+			t.Fatalf("expected COMMAND_PRINT_CONFIG, got command=%v err=%v", command, err)
+		}
+		if got := strings.Contains(parser.GenerateHelp(), "print-config"); got == disabled {
+			t.Fatalf("disabled=%v: print-config in help = %v", disabled, got)
+		}
+		for _, shell := range []string{"bash", "zsh", "fish", "powershell"} {
+			script, err := parser.GenerateCompletion(shell)
+			if err != nil {
+				t.Fatalf("GenerateCompletion(%s): %v", shell, err)
+			}
+			if got := strings.Contains(script, "print-config"); got == disabled {
+				t.Fatalf("disabled=%v: print-config in %s completion = %v", disabled, shell, got)
+			}
+		}
+	}
+}

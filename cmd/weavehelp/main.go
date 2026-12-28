@@ -19,7 +19,7 @@
 //	//go:generate go run argweave/cmd/weavehelp -type=Config -file=config.go -name=myapp -edit=README.md
 //
 // -file accepts the same comma-separated file/directory list as weavedoc,
-// and every -disable-help/-disable-version/-no-config-flag flag mirrors
+// and every -disable-help/-disable-version/-disable-print-config/-no-config-flag flag mirrors
 // the corresponding argweave.AppConfig option, so the generated text
 // matches what the real binary prints for --help.
 //
@@ -51,30 +51,31 @@ const (
 
 func main() {
 	var (
-		typeName       = flag.String("type", "", "name of the struct type to document (required)")
-		file           = flag.String("file", os.Getenv("GOFILE"), "comma-separated Go source files and/or directories containing the struct (defaults to $GOFILE)")
-		out            = flag.String("out", "", "write the full --help text to this path")
-		edit           = flag.String("edit", "", "inject the generated --help text into this file, between weavehelp markers")
-		marker         = flag.String("marker", "", "key used in the HTML marker in edit mode, defaults to 'weavehelp'")
-		name           = flag.String("name", "", "program name shown in the help header (defaults to -type, lowercased)")
-		version        = flag.String("app-version", "", "program version shown in the help header")
-		description    = flag.String("description", "", "program description shown in the help header")
-		disableHelp    = flag.Bool("disable-help", false, "omit the built-in -h/--help flag, mirroring AppConfig.DisableHelp")
-		disableVersion = flag.Bool("disable-version", false, "omit the built-in -V/--version flag, mirroring AppConfig.DisableVersion")
-		noConfigFlag   = flag.Bool("no-config-flag", false, "omit the -c/--config flag, set this when ProviderFile is disabled in AppConfig.Providers")
-		codeBlock      = flag.Bool("code-block", true, "wrap the generated text in a fenced ``` code block")
-		markdownBold   = flag.Bool("markdown-bold", false, "render headers and flag/argument names in Markdown **bold**; implies -code-block=false")
-		maxWidth       = flag.Int("max-width", argweave.HELP_MAX_WIDTH_AUTO, "wrap the help text at this many columns; -1 auto-detects the terminal width ($COLUMNS, then stdout), without wrapping when undetectable")
+		typeName           = flag.String("type", "", "name of the struct type to document (required)")
+		file               = flag.String("file", os.Getenv("GOFILE"), "comma-separated Go source files and/or directories containing the struct (defaults to $GOFILE)")
+		out                = flag.String("out", "", "write the full --help text to this path")
+		edit               = flag.String("edit", "", "inject the generated --help text into this file, between weavehelp markers")
+		marker             = flag.String("marker", "", "key used in the HTML marker in edit mode, defaults to 'weavehelp'")
+		name               = flag.String("name", "", "program name shown in the help header (defaults to -type, lowercased)")
+		version            = flag.String("app-version", "", "program version shown in the help header")
+		description        = flag.String("description", "", "program description shown in the help header")
+		disableHelp        = flag.Bool("disable-help", false, "omit the built-in -h/--help flag, mirroring AppConfig.DisableHelp")
+		disableVersion     = flag.Bool("disable-version", false, "omit the built-in -V/--version flag, mirroring AppConfig.DisableVersion")
+		disablePrintConfig = flag.Bool("disable-print-config", false, "omit the built-in --print-config flag, mirroring AppConfig.DisablePrintConfig")
+		noConfigFlag       = flag.Bool("no-config-flag", false, "omit the -c/--config flag, set this when ProviderFile is disabled in AppConfig.Providers")
+		codeBlock          = flag.Bool("code-block", true, "wrap the generated text in a fenced ``` code block")
+		markdownBold       = flag.Bool("markdown-bold", false, "render headers and flag/argument names in Markdown **bold**; implies -code-block=false")
+		maxWidth           = flag.Int("max-width", argweave.HELP_MAX_WIDTH_AUTO, "wrap the help text at this many columns; -1 auto-detects the terminal width ($COLUMNS, then stdout), without wrapping when undetectable")
 	)
 	flag.Parse()
 
-	if err := run(*typeName, *file, *out, *edit, *marker, *name, *version, *description, *disableHelp, *disableVersion, *noConfigFlag, *codeBlock, *markdownBold, *maxWidth); err != nil {
+	if err := run(*typeName, *file, *out, *edit, *marker, *name, *version, *description, *disableHelp, *disableVersion, *disablePrintConfig, *noConfigFlag, *codeBlock, *markdownBold, *maxWidth); err != nil {
 		fmt.Fprintln(os.Stderr, "weavehelp:", err)
 		os.Exit(1)
 	}
 }
 
-func run(typeName, file, out, edit, marker, name, version, description string, disableHelp, disableVersion, noConfigFlag, codeBlock, markdownBold bool, maxWidth int) error {
+func run(typeName, file, out, edit, marker, name, version, description string, disableHelp, disableVersion, disablePrintConfig, noConfigFlag, codeBlock, markdownBold bool, maxWidth int) error {
 	if err := docgen.RequireSource(typeName, file); err != nil {
 		return err
 	}
@@ -113,6 +114,7 @@ func run(typeName, file, out, edit, marker, name, version, description string, d
 		Options:             options,
 		DisableHelp:         disableHelp,
 		DisableVersion:      disableVersion,
+		DisablePrintConfig:  disablePrintConfig,
 		FileProviderEnabled: !noConfigFlag,
 		Markup:              markup,
 		MaxWidth:            maxWidth,

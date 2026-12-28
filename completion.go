@@ -47,7 +47,9 @@ func (p *Parser) completionFlags() []completionFlag {
 		}
 		flags = append(flags, completionFlag{Short: short, Long: "config", Help: "Path to a JSON or TOML config file"})
 	}
-	flags = append(flags, completionFlag{Long: "print-config", Help: "Print the resolved configuration as JSON"})
+	if !p.app.DisablePrintConfig {
+		flags = append(flags, completionFlag{Long: "print-config", Help: "Print the resolved configuration as JSON"})
+	}
 	return flags
 }
 
